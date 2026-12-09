@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import perfume from '@/assets/perfume.jpg';
 import { SELLERS } from '@/lib/sellers';
+import { useBrands } from '@/lib/brands-store';
 
 export const Route = createFileRoute('/_workspace/articles')({
  head:()=>({meta:[{title:'HyperERP · Артикули'},{name:'description',content:'Каталог на артикули в HyperERP: SKU, категории и наличности.'},{property:'og:title',content:'HyperERP · Артикули'},{property:'og:description',content:'Управление на артикули по SKU и категория в HyperERP.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
@@ -23,7 +24,6 @@ export const Route = createFileRoute('/_workspace/articles')({
  component:Articles,
 });
 const categories = ['Некатегоризирани','Нови продукти 06.11'] as const;
-const defaultBrands = ['Afnan','Al Haramain','Armaf','Lattafa','Maison Alhambra','Rasasi'] as const;
 type LabelInfo = { manufacturer:string; importer:string; origin:string; volume:string; ingredients:string; usage:string };
 type Article = { id:number; name:string; brand:string; sku:string; barcode:string; minQuantity:number|null; category:string; label:LabelInfo; stock:number; created:string; createdBy:string; edited:string; editedBy:string };
 export type ArticleView = 'admin' | 'influencer';
@@ -55,6 +55,7 @@ function tableHtml(list:Article[], admin=true){
 export function Articles() {
  const { data } = useSuspenseQuery(erpListsQuery);
  const addedRows = useSessionAddedArticles();
+ const storedBrands = useBrands();
  const baseRows: Article[] = data.articles.map((r, i) => ({ id:i+1,name:r.name,brand:'',sku:r.sku,barcode:'',minQuantity:null,category:categoryPathFromDatabase(data.categories,r.category_id),label:emptyLabel,stock:r.stock,created:r.created_at,createdBy:r.created_by,edited:r.edited_at ?? '',editedBy:r.edited_by }));
  const rows: Article[] = [...addedRows, ...baseRows];
  const [view,setView] = useState<ArticleView>('admin');
@@ -86,7 +87,7 @@ export function Articles() {
   document.addEventListener('mousedown',onPointerDown);
   return ()=>document.removeEventListener('mousedown',onPointerDown);
  },[brandOpen]);
- const brandOptions = Array.from(new Set([...defaultBrands,...rows.map(r=>r.brand).filter(Boolean)])).sort((a,b)=>a.localeCompare(b,'bg-BG'));
+ const brandOptions = Array.from(new Set([...storedBrands.map(b=>b.name),...rows.map(r=>r.brand).filter(Boolean)])).sort((a,b)=>a.localeCompare(b,'bg-BG'));
  const brandSuggestions = brandOptions.filter(b=>!form.brand.trim()||b.toLocaleLowerCase('bg-BG').includes(form.brand.trim().toLocaleLowerCase('bg-BG')));
  const chooseBrand = (value:string)=>{setForm(prev=>({...prev,brand:value}));setErrors(prev=>({...prev,brand:undefined}));setBrandOpen(false);setBrandActive(-1);};
  const onBrandKeyDown = (event:KeyboardEvent<HTMLInputElement>)=>{
