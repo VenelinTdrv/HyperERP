@@ -33,7 +33,11 @@ describe('Adding an article via dialog', () => {
     expect(screen.getByText('Изберете категория.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Име/), { target: { value: 'Нов парфюм' } });
-    fireEvent.change(screen.getByLabelText(/^Марка/), { target: { value: 'Lattafa' } });
+    const brandInput = screen.getByRole('combobox', { name: 'Марка' });
+    fireEvent.focus(brandInput);
+    fireEvent.change(brandInput, { target: { value: 'Lat' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Lattafa' }));
+    expect(brandInput).toHaveValue('Lattafa');
     fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'prf-001' } });
     fireEvent.change(screen.getByLabelText(/^Баркод/), { target: { value: '3800123456789' } });
     fireEvent.change(screen.getByLabelText(/^Минимално количество/), { target: { value: '-5' } });
