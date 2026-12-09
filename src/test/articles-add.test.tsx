@@ -35,6 +35,7 @@ describe('Adding an article via dialog', () => {
     fireEvent.change(screen.getByLabelText(/^Име/), { target: { value: 'Нов парфюм' } });
     fireEvent.change(screen.getByLabelText(/^Марка/), { target: { value: 'Lattafa' } });
     fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'prf-001' } });
+    fireEvent.change(screen.getByLabelText(/^Баркод/), { target: { value: '3800123456789' } });
     fireEvent.change(screen.getByLabelText(/^Категория/), { target: { value: 'Нови продукти 06.11' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
     expect(screen.getByText('Артикул с този SKU вече съществува.')).toBeInTheDocument();
@@ -49,5 +50,6 @@ describe('Adding an article via dialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Преглед PRF-999' }));
     expect(screen.getByText('Lattafa')).toBeInTheDocument();
+    expect(screen.getByText('3800123456789')).toBeInTheDocument();
   });
 });

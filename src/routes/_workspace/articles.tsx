@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_workspace/articles')({
  component:Articles,
 });
 const categories = ['Некатегоризирани','Нови продукти 06.11'] as const;
-type Article = { id:number; name:string; brand:string; sku:string; category:string; stock:number; created:string; createdBy:string; edited:string; editedBy:string };
+type Article = { id:number; name:string; brand:string; sku:string; barcode:string; category:string; stock:number; created:string; createdBy:string; edited:string; editedBy:string };
 export type ArticleView = 'admin' | 'influencer';
 export const ARTICLE_INFLUENCERS = SELLERS.filter(s => s.type === 'Инфлуенсър').map(s => s.id);
 // Demonstration preview only: the catalog is shared, while management and audit details belong to the admin view.
@@ -40,7 +40,7 @@ const subscribeSessionArticles = (listener: () => void) => {
 const useSessionAddedArticles = () => useSyncExternalStore(subscribeSessionArticles, () => sessionAddedArticles, () => sessionAddedArticles);
 export const resetSessionAddedArticles = () => { sessionAddedArticles = []; emitSessionArticles(); };
 
-const emptyForm = {name:'',brand:'',sku:'',category:''};
+const emptyForm = {name:'',brand:'',sku:'',barcode:'',category:''};
 const date = (value:string) => value ? new Date(value).toLocaleString('bg-BG',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
 const esc = (value:string) => value.replace(/[&<>"]/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[character]??character));
 function tableHtml(list:Article[], admin=true){
@@ -52,7 +52,7 @@ function tableHtml(list:Article[], admin=true){
 export function Articles() {
  const { data } = useSuspenseQuery(erpListsQuery);
  const addedRows = useSessionAddedArticles();
- const baseRows: Article[] = data.articles.map((r, i) => ({ id:i+1,name:r.name,brand:'',sku:r.sku,category:categoryPathFromDatabase(data.categories,r.category_id),stock:r.stock,created:r.created_at,createdBy:r.created_by,edited:r.edited_at ?? '',editedBy:r.edited_by }));
+ const baseRows: Article[] = data.articles.map((r, i) => ({ id:i+1,name:r.name,brand:'',sku:r.sku,barcode:'',category:categoryPathFromDatabase(data.categories,r.category_id),stock:r.stock,created:r.created_at,createdBy:r.created_by,edited:r.edited_at ?? '',editedBy:r.edited_by }));
  const rows: Article[] = [...addedRows, ...baseRows];
  const [view,setView] = useState<ArticleView>('admin');
  const [asInfluencer,setAsInfluencer] = useState(ARTICLE_INFLUENCERS[0] ?? '');
@@ -87,12 +87,13 @@ export function Articles() {
  const clear = ()=>{setName('');setSku('');setCategory('');setPage(1);setSelection([]);};
  const chooseCategory = (value:string)=>{setCategory(value);setPage(1);setSelection([]);};
  const startNew = ()=>{setForm({...emptyForm,category:categories.some(c=>c===category)?category:''});setEditing(null);setErrors({});setEditor(true);};
- const startEdit = (row:Article)=>{setForm({name:row.name,brand:row.brand,sku:row.sku,category:row.category});setEditing(row.id);setErrors({});setEditor(true);};
+ const startEdit = (row:Article)=>{setForm({name:row.name,brand:row.brand,sku:row.sku,barcode:row.barcode,category:row.category});setEditing(row.id);setErrors({});setEditor(true);};
  const save = (event:FormEvent)=>{
   event.preventDefault();
   const trimmedName = form.name.trim();
   const trimmedBrand = form.brand.trim();
   const trimmedSku = form.sku.trim();
+  const trimmedBarcode = form.barcode.trim();
   const nextErrors: Partial<Record<keyof typeof emptyForm, string>> = {};
   if (!trimmedName) nextErrors.name = 'Въведете име на артикула.';
   if (!trimmedSku) nextErrors.sku = 'Въведете SKU на артикула.';
@@ -110,6 +111,7 @@ export function Articles() {
    name: trimmedName,
    brand: trimmedBrand,
    sku: trimmedSku,
+   barcode: trimmedBarcode,
    category: form.category,
    stock: 0,
    created: new Date().toISOString(),
@@ -140,8 +142,8 @@ export function Articles() {
       <Pagination total={filtered.length} page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} noun="артикула" id="articles-page-size" />
    </section></div><div className="demo-caption mt-4"><ShieldCheck size={13}/>Примерни артикули и наличности · само преглед</div>
  </div>
-  {manage&&<><Dialog open={editor} onOpenChange={setEditor}><DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle className="article-dialog-title">{editing!==null?'Редактирай артикул':'Добави артикул'}</DialogTitle><DialogDescription>Примерни данни · без реално записване</DialogDescription></DialogHeader><form className="delivery-editor" onSubmit={save} noValidate>{([{key:'name',label:'Име',placeholder:'Име на артикула',max:120,required:true},{key:'brand',label:'Марка',placeholder:'Напр. Lattafa',max:100,required:false},{key:'sku',label:'SKU',placeholder:'Напр. PRF-004',max:64,required:true}] as const).map(field=><div className="field" key={field.key}><label htmlFor={`article-${field.key}`}>{field.label}{field.required&&<span className="required">*</span>}</label><input id={`article-${field.key}`} required={field.required} maxLength={field.max} placeholder={field.placeholder} value={form[field.key]} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key]?`error-${field.key}`:undefined} onChange={e=>{setForm(prev=>({...prev,[field.key]:e.target.value}));setErrors(prev=>({...prev,[field.key]:undefined}));}}/>{errors[field.key]&&<p id={`error-${field.key}`} className="text-xs text-destructive" role="alert">{errors[field.key]}</p>}</div>)}<div className="field"><label htmlFor="article-category">Категория<span className="required">*</span></label><select id="article-category" required value={form.category} aria-invalid={Boolean(errors.category)} aria-describedby={errors.category?'error-category':undefined} onChange={e=>{setForm(prev=>({...prev,category:e.target.value}));setErrors(prev=>({...prev,category:undefined}));}}><option value="">Изберете категория</option>{categories.map(c=><option key={c}>{c}</option>)}</select>{errors.category&&<p id="error-category" className="text-xs text-destructive" role="alert">{errors.category}</p>}</div><div className="flex justify-end gap-2 pt-2"><Button variant="outline" type="button" onClick={()=>setEditor(false)}>Отказ</Button><Button type="submit"><Check/>Запази</Button></div></form></DialogContent></Dialog>
+  {manage&&<><Dialog open={editor} onOpenChange={setEditor}><DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle className="article-dialog-title">{editing!==null?'Редактирай артикул':'Добави артикул'}</DialogTitle><DialogDescription>Примерни данни · без реално записване</DialogDescription></DialogHeader><form className="delivery-editor" onSubmit={save} noValidate>{([{key:'name',label:'Име',placeholder:'Име на артикула',max:120,required:true},{key:'brand',label:'Марка',placeholder:'Напр. Lattafa',max:100,required:false},{key:'sku',label:'SKU',placeholder:'Напр. PRF-004',max:64,required:true},{key:'barcode',label:'Баркод',placeholder:'Напр. 3800123456789',max:64,required:false}] as const).map(field=><div className="field" key={field.key}><label htmlFor={`article-${field.key}`}>{field.label}{field.required&&<span className="required">*</span>}</label><input id={`article-${field.key}`} required={field.required} maxLength={field.max} placeholder={field.placeholder} value={form[field.key]} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key]?`error-${field.key}`:undefined} onChange={e=>{setForm(prev=>({...prev,[field.key]:e.target.value}));setErrors(prev=>({...prev,[field.key]:undefined}));}}/>{errors[field.key]&&<p id={`error-${field.key}`} className="text-xs text-destructive" role="alert">{errors[field.key]}</p>}</div>)}<div className="field"><label htmlFor="article-category">Категория<span className="required">*</span></label><select id="article-category" required value={form.category} aria-invalid={Boolean(errors.category)} aria-describedby={errors.category?'error-category':undefined} onChange={e=>{setForm(prev=>({...prev,category:e.target.value}));setErrors(prev=>({...prev,category:undefined}));}}><option value="">Изберете категория</option>{categories.map(c=><option key={c}>{c}</option>)}</select>{errors.category&&<p id="error-category" className="text-xs text-destructive" role="alert">{errors.category}</p>}</div><div className="flex justify-end gap-2 pt-2"><Button variant="outline" type="button" onClick={()=>setEditor(false)}>Отказ</Button><Button type="submit"><Check/>Запази</Button></div></form></DialogContent></Dialog>
  <Dialog open={bulkOpen} onOpenChange={setBulkOpen}><DialogContent><DialogHeader><DialogTitle className="article-dialog-title">Смени категорията</DialogTitle><DialogDescription>{selection.length} избрани артикула · промяна само в демонстрацията</DialogDescription></DialogHeader><div className="field"><label htmlFor="bulk-category">Нова категория</label><select id="bulk-category" value={bulkCategory} onChange={e=>setBulkCategory(e.target.value)}><option value="">Изберете категория</option>{categories.map(c=><option key={c}>{c}</option>)}</select></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>setBulkOpen(false)}>Отказ</Button><Button disabled><Check/>Приложи</Button></div></DialogContent></Dialog></>}
- <Dialog open={selected!==null} onOpenChange={open=>{if(!open)setSelected(null);}}><DialogContent><DialogHeader><DialogTitle className="article-dialog-title">{selected?.name}</DialogTitle><DialogDescription>Артикул {selected?.sku} · примерни данни</DialogDescription></DialogHeader>{selected&&<><dl className="delivery-details"><div><dt>Марка</dt><dd>{selected.brand||'—'}</dd></div><div><dt>SKU</dt><dd>{selected.sku}</dd></div><div><dt>Категория</dt><dd>{selected.category}</dd></div><div><dt>Наличност</dt><dd>{selected.stock} бр.</dd></div>{audit&&<><div><dt>Създадено от</dt><dd>{selected.createdBy}</dd></div><div><dt>Създадено на</dt><dd>{date(selected.created)}</dd></div><div><dt>Редактирано от</dt><dd>{selected.editedBy||'—'}</dd></div><div><dt>Редактирано на</dt><dd>{date(selected.edited)}</dd></div></>}</dl><div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>setSelected(null)}>Затвори</Button>{manage&&<Button disabled><Pencil/>Редактирай</Button>}</div></>}</DialogContent></Dialog>
+ <Dialog open={selected!==null} onOpenChange={open=>{if(!open)setSelected(null);}}><DialogContent><DialogHeader><DialogTitle className="article-dialog-title">{selected?.name}</DialogTitle><DialogDescription>Артикул {selected?.sku} · примерни данни</DialogDescription></DialogHeader>{selected&&<><dl className="delivery-details"><div><dt>Марка</dt><dd>{selected.brand||'—'}</dd></div><div><dt>SKU</dt><dd>{selected.sku}</dd></div><div><dt>Баркод</dt><dd>{selected.barcode||'—'}</dd></div><div><dt>Категория</dt><dd>{selected.category}</dd></div><div><dt>Наличност</dt><dd>{selected.stock} бр.</dd></div>{audit&&<><div><dt>Създадено от</dt><dd>{selected.createdBy}</dd></div><div><dt>Създадено на</dt><dd>{date(selected.created)}</dd></div><div><dt>Редактирано от</dt><dd>{selected.editedBy||'—'}</dd></div><div><dt>Редактирано на</dt><dd>{date(selected.edited)}</dd></div></>}</dl><div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>setSelected(null)}>Затвори</Button>{manage&&<Button disabled><Pencil/>Редактирай</Button>}</div></>}</DialogContent></Dialog>
  </WorkspaceShell>;
 }
