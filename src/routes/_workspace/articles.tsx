@@ -1,9 +1,11 @@
+import { type Article, type LabelInfo, useSessionAddedArticles, saveSessionArticle, LABEL_IMPORTER, LABEL_IMPORTER_ADDRESS } from '@/lib/article-labels';
+export { resetSessionAddedArticles } from '@/lib/article-labels';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { erpListsQuery } from '@/lib/erp-query';
 import { DataLoadError } from '@/components/data-load-error';
 import { orderFromDatabase, saleFromDatabase, categoryPathFromDatabase } from '@/lib/erp-adapters';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState, useRef, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, Eye, FileSpreadsheet, FileText, Folder, FolderInput, Info, MoreVertical, Package, Pencil, Plus, Printer, Search, ShieldCheck, Tag, Upload, User, X } from 'lucide-react';
 import { WorkspaceShell } from '@/components/workspace-shell';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -24,26 +26,12 @@ export const Route = createFileRoute('/_workspace/articles')({
  component:Articles,
 });
 const categories = ['Некатегоризирани','Нови продукти 06.11'] as const;
-type LabelInfo = { manufacturer:string; importer:string; origin:string; volume:string; ingredients:string; usage:string };
-type Article = { id:number; name:string; brand:string; sku:string; barcode:string; minQuantity:number|null; category:string; label:LabelInfo; stock:number; created:string; createdBy:string; edited:string; editedBy:string };
 export type ArticleView = 'admin' | 'influencer';
 export const ARTICLE_INFLUENCERS = SELLERS.filter(s => s.type === 'Инфлуенсър').map(s => s.id);
 // Demonstration preview only: the catalog is shared, while management and audit details belong to the admin view.
 export const ARTICLE_CATEGORIES = categories;
 export const articleViewCapabilities = (view: ArticleView) => ({ manage: view === 'admin', audit: view === 'admin', select: view === 'admin' });
 
-let sessionAddedArticles: Article[] = [];
-const sessionListeners = new Set<() => void>();
-const emitSessionArticles = () => sessionListeners.forEach(listener => listener());
-const subscribeSessionArticles = (listener: () => void) => {
- sessionListeners.add(listener);
- return () => { sessionListeners.delete(listener); };
-};
-const useSessionAddedArticles = () => useSyncExternalStore(subscribeSessionArticles, () => sessionAddedArticles, () => sessionAddedArticles);
-export const resetSessionAddedArticles = () => { sessionAddedArticles = []; emitSessionArticles(); };
-
-const LABEL_IMPORTER = 'Георги Желев 2009 ЕАД';
-const LABEL_IMPORTER_ADDRESS = 'Ямбол, ул. Индустриална 1, тел. 0893 292 323';
 const emptyLabel: LabelInfo = {manufacturer:'',importer:LABEL_IMPORTER,origin:'',volume:'',ingredients:'',usage:''};
 const emptyForm = {name:'',brand:'',sku:'',barcode:'',minQuantity:'',category:'',manufacturer:'',importer:LABEL_IMPORTER,origin:'',volume:'',ingredients:'',usage:''};
 const date = (value:string) => value ? new Date(value).toLocaleString('bg-BG',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
@@ -180,8 +168,7 @@ export function Articles() {
    edited: previous?now:'',
    editedBy: previous?'Венелин Тодоров':'',
   };
-  sessionAddedArticles = [created, ...sessionAddedArticles.filter(row=>row.id!==created.id)];
-  emitSessionArticles();
+  saveSessionArticle(created);
   if (category && category !== created.category) setCategory(created.category);
   setEditor(false);
   setForm(emptyForm);
