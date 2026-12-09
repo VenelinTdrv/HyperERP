@@ -48,6 +48,10 @@ describe('Adding an article via dialog', () => {
 
     fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'PRF-999' } });
     fireEvent.change(screen.getByLabelText(/^Минимално количество/), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Информация за етикет' }));
+    fireEvent.change(screen.getByLabelText('Производител'), { target: { value: 'Lattafa Perfumes' } });
+    fireEvent.change(screen.getByLabelText('Страна на произход'), { target: { value: 'ОАЕ' } });
+    fireEvent.change(screen.getByLabelText('Обем / Нетно количество'), { target: { value: '100 ml' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -59,5 +63,7 @@ describe('Adding an article via dialog', () => {
     expect(screen.getByText('Lattafa')).toBeInTheDocument();
     expect(screen.getByText('3800123456789')).toBeInTheDocument();
     expect(screen.getByText('12 бр.')).toBeInTheDocument();
+    expect(screen.getByText('Lattafa Perfumes')).toBeInTheDocument();
+    expect(screen.getByText('100 ml')).toBeInTheDocument();
   });
 });
