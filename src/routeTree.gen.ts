@@ -13,6 +13,7 @@ import { Route as WorkspaceRouteRouteImport } from './routes/_workspace/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as WorkspaceIndexRouteImport } from './routes/_workspace/index'
 import { Route as WorkspaceArticlesRouteImport } from './routes/_workspace/articles'
+import { Route as WorkspaceBrandsRouteImport } from './routes/_workspace/brands'
 import { Route as WorkspaceCategoriesRouteImport } from './routes/_workspace/categories'
 import { Route as WorkspaceClientsRouteImport } from './routes/_workspace/clients'
 import { Route as WorkspaceCombosRouteImport } from './routes/_workspace/combos'
@@ -61,6 +62,11 @@ const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
 const WorkspaceArticlesRoute = WorkspaceArticlesRouteImport.update({
   id: '/articles',
   path: '/articles',
+  getParentRoute: () => WorkspaceRouteRoute,
+} as any)
+const WorkspaceBrandsRoute = WorkspaceBrandsRouteImport.update({
+  id: '/brands',
+  path: '/brands',
   getParentRoute: () => WorkspaceRouteRoute,
 } as any)
 const WorkspaceCategoriesRoute = WorkspaceCategoriesRouteImport.update({
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/': typeof WorkspaceIndexRoute
   '/auth': typeof AuthRoute
   '/articles': typeof WorkspaceArticlesRoute
+  '/brands': typeof WorkspaceBrandsRoute
   '/categories': typeof WorkspaceCategoriesRoute
   '/clients': typeof WorkspaceClientsRoute
   '/combos': typeof WorkspaceCombosRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/articles': typeof WorkspaceArticlesRoute
+  '/brands': typeof WorkspaceBrandsRoute
   '/categories': typeof WorkspaceCategoriesRoute
   '/clients': typeof WorkspaceClientsRoute
   '/combos': typeof WorkspaceCombosRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/_workspace': typeof WorkspaceRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_workspace/articles': typeof WorkspaceArticlesRoute
+  '/_workspace/brands': typeof WorkspaceBrandsRoute
   '/_workspace/categories': typeof WorkspaceCategoriesRoute
   '/_workspace/clients': typeof WorkspaceClientsRoute
   '/_workspace/combos': typeof WorkspaceCombosRoute
@@ -338,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/articles'
+    | '/brands'
     | '/categories'
     | '/clients'
     | '/combos'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/articles'
+    | '/brands'
     | '/categories'
     | '/clients'
     | '/combos'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/_workspace'
     | '/auth'
     | '/_workspace/articles'
+    | '/_workspace/brands'
     | '/_workspace/categories'
     | '/_workspace/clients'
     | '/_workspace/combos'
@@ -474,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/articles'
       fullPath: '/articles'
       preLoaderRoute: typeof WorkspaceArticlesRouteImport
+      parentRoute: typeof WorkspaceRouteRoute
+    }
+    '/_workspace/brands': {
+      id: '/_workspace/brands'
+      path: '/brands'
+      fullPath: '/brands'
+      preLoaderRoute: typeof WorkspaceBrandsRouteImport
       parentRoute: typeof WorkspaceRouteRoute
     }
     '/_workspace/categories': {
@@ -706,6 +725,7 @@ const WorkspaceMobileAppRouteWithChildren =
 
 interface WorkspaceRouteRouteChildren {
   WorkspaceArticlesRoute: typeof WorkspaceArticlesRoute
+  WorkspaceBrandsRoute: typeof WorkspaceBrandsRoute
   WorkspaceCategoriesRoute: typeof WorkspaceCategoriesRoute
   WorkspaceClientsRoute: typeof WorkspaceClientsRoute
   WorkspaceCombosRoute: typeof WorkspaceCombosRoute
@@ -738,6 +758,7 @@ interface WorkspaceRouteRouteChildren {
 
 const WorkspaceRouteRouteChildren: WorkspaceRouteRouteChildren = {
   WorkspaceArticlesRoute: WorkspaceArticlesRoute,
+  WorkspaceBrandsRoute: WorkspaceBrandsRoute,
   WorkspaceCategoriesRoute: WorkspaceCategoriesRoute,
   WorkspaceClientsRoute: WorkspaceClientsRoute,
   WorkspaceCombosRoute: WorkspaceCombosRoute,
