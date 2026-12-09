@@ -33,6 +33,7 @@ describe('Adding an article via dialog', () => {
     expect(screen.getByText('Изберете категория.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Име/), { target: { value: 'Нов парфюм' } });
+    fireEvent.change(screen.getByLabelText(/^Марка/), { target: { value: 'Lattafa' } });
     fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'prf-001' } });
     fireEvent.change(screen.getByLabelText(/^Категория/), { target: { value: 'Нови продукти 06.11' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
@@ -45,5 +46,8 @@ describe('Adding an article via dialog', () => {
     expect(screen.getByText('PRF-999')).toBeInTheDocument();
     expect(screen.getByText('Нов парфюм')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Нов парфюм');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Преглед PRF-999' }));
+    expect(screen.getByText('Lattafa')).toBeInTheDocument();
   });
 });
