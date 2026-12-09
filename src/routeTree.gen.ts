@@ -35,6 +35,7 @@ import { Route as WorkspaceMobileAppInventoryRouteImport } from './routes/_works
 import { Route as WorkspaceOrdersIdRouteImport } from './routes/_workspace/orders_.$id'
 import { Route as WorkspaceReportsArticlesRouteImport } from './routes/_workspace/reports.articles'
 import { Route as WorkspaceReportsBatchesRouteImport } from './routes/_workspace/reports.batches'
+import { Route as WorkspaceReportsClientTurnoverRouteImport } from './routes/_workspace/reports.client-turnover'
 import { Route as WorkspaceReportsExhaustedBatchesRouteImport } from './routes/_workspace/reports.exhausted-batches'
 import { Route as WorkspaceReportsLowStockRouteImport } from './routes/_workspace/reports.low-stock'
 import { Route as WorkspaceReportsStaffTurnoverRouteImport } from './routes/_workspace/reports.staff-turnover'
@@ -176,6 +177,12 @@ const WorkspaceReportsBatchesRoute = WorkspaceReportsBatchesRouteImport.update({
   path: '/reports/batches',
   getParentRoute: () => WorkspaceRouteRoute,
 } as any)
+const WorkspaceReportsClientTurnoverRoute =
+  WorkspaceReportsClientTurnoverRouteImport.update({
+    id: '/reports/client-turnover',
+    path: '/reports/client-turnover',
+    getParentRoute: () => WorkspaceRouteRoute,
+  } as any)
 const WorkspaceReportsExhaustedBatchesRoute =
   WorkspaceReportsExhaustedBatchesRouteImport.update({
     id: '/reports/exhausted-batches',
@@ -244,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/orders/$id': typeof WorkspaceOrdersIdRoute
   '/reports/articles': typeof WorkspaceReportsArticlesRoute
   '/reports/batches': typeof WorkspaceReportsBatchesRoute
+  '/reports/client-turnover': typeof WorkspaceReportsClientTurnoverRoute
   '/reports/exhausted-batches': typeof WorkspaceReportsExhaustedBatchesRoute
   '/reports/low-stock': typeof WorkspaceReportsLowStockRoute
   '/reports/staff-turnover': typeof WorkspaceReportsStaffTurnoverRoute
@@ -278,6 +286,7 @@ export interface FileRoutesByTo {
   '/orders/$id': typeof WorkspaceOrdersIdRoute
   '/reports/articles': typeof WorkspaceReportsArticlesRoute
   '/reports/batches': typeof WorkspaceReportsBatchesRoute
+  '/reports/client-turnover': typeof WorkspaceReportsClientTurnoverRoute
   '/reports/exhausted-batches': typeof WorkspaceReportsExhaustedBatchesRoute
   '/reports/low-stock': typeof WorkspaceReportsLowStockRoute
   '/reports/staff-turnover': typeof WorkspaceReportsStaffTurnoverRoute
@@ -314,6 +323,7 @@ export interface FileRoutesById {
   '/_workspace/orders_/$id': typeof WorkspaceOrdersIdRoute
   '/_workspace/reports/articles': typeof WorkspaceReportsArticlesRoute
   '/_workspace/reports/batches': typeof WorkspaceReportsBatchesRoute
+  '/_workspace/reports/client-turnover': typeof WorkspaceReportsClientTurnoverRoute
   '/_workspace/reports/exhausted-batches': typeof WorkspaceReportsExhaustedBatchesRoute
   '/_workspace/reports/low-stock': typeof WorkspaceReportsLowStockRoute
   '/_workspace/reports/staff-turnover': typeof WorkspaceReportsStaffTurnoverRoute
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/reports/articles'
     | '/reports/batches'
+    | '/reports/client-turnover'
     | '/reports/exhausted-batches'
     | '/reports/low-stock'
     | '/reports/staff-turnover'
@@ -384,6 +395,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/reports/articles'
     | '/reports/batches'
+    | '/reports/client-turnover'
     | '/reports/exhausted-batches'
     | '/reports/low-stock'
     | '/reports/staff-turnover'
@@ -419,6 +431,7 @@ export interface FileRouteTypes {
     | '/_workspace/orders_/$id'
     | '/_workspace/reports/articles'
     | '/_workspace/reports/batches'
+    | '/_workspace/reports/client-turnover'
     | '/_workspace/reports/exhausted-batches'
     | '/_workspace/reports/low-stock'
     | '/_workspace/reports/staff-turnover'
@@ -617,6 +630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceReportsBatchesRouteImport
       parentRoute: typeof WorkspaceRouteRoute
     }
+    '/_workspace/reports/client-turnover': {
+      id: '/_workspace/reports/client-turnover'
+      path: '/reports/client-turnover'
+      fullPath: '/reports/client-turnover'
+      preLoaderRoute: typeof WorkspaceReportsClientTurnoverRouteImport
+      parentRoute: typeof WorkspaceRouteRoute
+    }
     '/_workspace/reports/exhausted-batches': {
       id: '/_workspace/reports/exhausted-batches'
       path: '/reports/exhausted-batches'
@@ -706,6 +726,7 @@ interface WorkspaceRouteRouteChildren {
   WorkspaceOrdersIdRoute: typeof WorkspaceOrdersIdRoute
   WorkspaceReportsArticlesRoute: typeof WorkspaceReportsArticlesRoute
   WorkspaceReportsBatchesRoute: typeof WorkspaceReportsBatchesRoute
+  WorkspaceReportsClientTurnoverRoute: typeof WorkspaceReportsClientTurnoverRoute
   WorkspaceReportsExhaustedBatchesRoute: typeof WorkspaceReportsExhaustedBatchesRoute
   WorkspaceReportsLowStockRoute: typeof WorkspaceReportsLowStockRoute
   WorkspaceReportsStaffTurnoverRoute: typeof WorkspaceReportsStaffTurnoverRoute
@@ -737,6 +758,7 @@ const WorkspaceRouteRouteChildren: WorkspaceRouteRouteChildren = {
   WorkspaceOrdersIdRoute: WorkspaceOrdersIdRoute,
   WorkspaceReportsArticlesRoute: WorkspaceReportsArticlesRoute,
   WorkspaceReportsBatchesRoute: WorkspaceReportsBatchesRoute,
+  WorkspaceReportsClientTurnoverRoute: WorkspaceReportsClientTurnoverRoute,
   WorkspaceReportsExhaustedBatchesRoute: WorkspaceReportsExhaustedBatchesRoute,
   WorkspaceReportsLowStockRoute: WorkspaceReportsLowStockRoute,
   WorkspaceReportsStaffTurnoverRoute: WorkspaceReportsStaffTurnoverRoute,
