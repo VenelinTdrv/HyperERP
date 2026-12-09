@@ -3,7 +3,7 @@ import { erpListsQuery } from '@/lib/erp-query';
 import { DataLoadError } from '@/components/data-load-error';
 import { orderFromDatabase, saleFromDatabase, categoryPathFromDatabase } from '@/lib/erp-adapters';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState, useRef, type FormEvent } from 'react';
+import { useState, useRef, useSyncExternalStore, type FormEvent } from 'react';
 import { Check, Eye, FileSpreadsheet, FileText, Folder, FolderInput, Info, MoreVertical, Package, Pencil, Plus, Printer, Search, ShieldCheck, Upload, User, X } from 'lucide-react';
 import { WorkspaceShell } from '@/components/workspace-shell';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -29,6 +29,17 @@ export const ARTICLE_INFLUENCERS = SELLERS.filter(s => s.type === 'Инфлуе�
 // Demonstration preview only: the catalog is shared, while management and audit details belong to the admin view.
 export const ARTICLE_CATEGORIES = categories;
 export const articleViewCapabilities = (view: ArticleView) => ({ manage: view === 'admin', audit: view === 'admin', select: view === 'admin' });
+
+let sessionAddedArticles: Article[] = [];
+const sessionListeners = new Set<() => void>();
+const emitSessionArticles = () => sessionListeners.forEach(listener => listener());
+const subscribeSessionArticles = (listener: () => void) => {
+ sessionListeners.add(listener);
+ return () => { sessionListeners.delete(listener); };
+};
+const useSessionAddedArticles = () => useSyncExternalStore(subscribeSessionArticles, () => sessionAddedArticles, () => sessionAddedArticles);
+export const resetSessionAddedArticles = () => { sessionAddedArticles = []; emitSessionArticles(); };
+
 const initialRows:Article[] = [
  {id:1,name:'Парфюм 1',sku:'123456',category:categories[0],stock:0,created:'2026-10-14T11:04',createdBy:'Венелин Тодоров',edited:'',editedBy:''},
  {id:2,name:'Парфюм 2',sku:'234567',category:categories[0],stock:0,created:'2026-10-14T11:04',createdBy:'Венелин Тодоров',edited:'',editedBy:''},
@@ -50,13 +61,15 @@ function tableHtml(list:Article[], admin=true){
  return `<table border="1" cellpadding="4" style="border-collapse:collapse;font-family:sans-serif;font-size:11px"><thead><tr>${head.map(title=>`<th>${title}</th>`).join('')}</tr></thead><tbody>${list.map(row=>`<tr>${cells(row)}</tr>`).join('')}</tbody></table>`;
 }
 
-function Articles() {
+export function Articles() {
  const { data } = useSuspenseQuery(erpListsQuery);
- const rows: Article[] = data.articles.map((r, i) => ({ id:i+1,name:r.name,sku:r.sku,category:categoryPathFromDatabase(data.categories,r.category_id),stock:r.stock,created:r.created_at,createdBy:r.created_by,edited:r.edited_at ?? '',editedBy:r.edited_by }));
+ const addedRows = useSessionAddedArticles();
+ const baseRows: Article[] = data.articles.map((r, i) => ({ id:i+1,name:r.name,sku:r.sku,category:categoryPathFromDatabase(data.categories,r.category_id),stock:r.stock,created:r.created_at,createdBy:r.created_by,edited:r.edited_at ?? '',editedBy:r.edited_by }));
+ const rows: Article[] = [...addedRows, ...baseRows];
  const [view,setView] = useState<ArticleView>('admin');
  const [asInfluencer,setAsInfluencer] = useState(ARTICLE_INFLUENCERS[0] ?? '');
  const { manage, audit, select } = articleViewCapabilities(view);
- const switchView = (next:ArticleView) => { setView(next); setSelection([]); setPage(1); };
+ const switchView = (next:ArticleView) => { setView(next); setSelection([]); setEditor(false); setPage(1); };
  
  const [name,setName] = useState('');
  const [sku,setSku] = useState('');
@@ -87,10 +100,45 @@ function Articles() {
  const chooseCategory = (value:string)=>{setCategory(value);setPage(1);setSelection([]);};
  const startNew = ()=>{setForm({...emptyForm,category:categories.some(c=>c===category)?category:''});setEditing(null);setErrors({});setEditor(true);};
  const startEdit = (row:Article)=>{setForm({name:row.name,sku:row.sku,category:row.category});setEditing(row.id);setErrors({});setEditor(true);};
- const save = (event:FormEvent)=>{event.preventDefault();};
+ const save = (event:FormEvent)=>{
+  event.preventDefault();
+  const trimmedName = form.name.trim();
+  const trimmedSku = form.sku.trim();
+  const nextErrors: Partial<Record<keyof typeof emptyForm, string>> = {};
+  if (!trimmedName) nextErrors.name = 'Въведете име на артикула.';
+  if (!trimmedSku) nextErrors.sku = 'Въведете SKU на артикула.';
+  else if (rows.some(row => row.id !== editing && row.sku.trim().toLowerCase() === trimmedSku.toLowerCase())) {
+   nextErrors.sku = 'Артикул с този SKU вече съществува.';
+  }
+  if (!form.category) nextErrors.category = 'Изберете категория.';
+  if (Object.keys(nextErrors).length > 0) {
+   setErrors(nextErrors);
+   return;
+  }
+  const nextId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
+  const created: Article = {
+   id: nextId,
+   name: trimmedName,
+   sku: trimmedSku,
+   category: form.category,
+   stock: 0,
+   created: new Date().toISOString(),
+   createdBy: 'Венелин Тодоров',
+   edited: '',
+   editedBy: '',
+  };
+  sessionAddedArticles = [created, ...sessionAddedArticles];
+  emitSessionArticles();
+  if (category && category !== created.category) setCategory(created.category);
+  setEditor(false);
+  setForm(emptyForm);
+  setErrors({});
+  setPage(1);
+  setAnnouncement(`Артикул „${created.name}“ (${created.sku}) е добавен (демонстрационни данни).`);
+ };
  const categoryButton = (label:string,value:string,child=false)=><Button key={value} variant="ghost" className={`category-item ${child?'category-child':''}`} aria-pressed={category===value} onClick={()=>chooseCategory(value)}>{!child&&<Folder size={14}/>}<span>{label}</span><span>{rows.filter(row=>!value||row.category===value).length}</span></Button>;
   return <WorkspaceShell active="Артикули"><div className="page-content deliveries-content orders-content">
-  <div className="page-heading articles-heading"><div><h1>Артикули<TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" className="orders-info" aria-label="Какво показва списъкът"><Info/></button></TooltipTrigger><TooltipContent className="max-w-60 text-center">Каталог на артикули по SKU и категории. С „Админ / Инфлуенсър“ можеш да прегледаш екрана с правата на съответната роля.</TooltipContent></Tooltip></TooltipProvider></h1></div><div className="articles-actions"><Button variant="outline" size="icon" aria-label="Печат" title="Печат" onClick={exportPrint}><Printer/></Button><Button variant="outline" size="icon" aria-label="Експорт в PDF" title="Експорт в PDF" onClick={exportPdf}><FileText className="text-destructive"/></Button><Button variant="outline" size="icon" aria-label="Експорт в XLS" title="Експорт в XLS" onClick={exportXls}><FileSpreadsheet className="text-primary"/></Button>{manage&&<><Button variant="outline" size="icon" aria-label="Импорт от файл" title="Импорт от файл" disabled><Upload/></Button><input ref={fileInput} type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e=>{const file=e.target.files?.[0];if(file)importFile(file);e.target.value='';}}/><Button variant="outline" disabled onClick={()=>{setBulkCategory('');setBulkOpen(true);}}><FolderInput/>Смени категорията</Button><Button disabled><Plus/>Добави артикул</Button></>}</div></div>
+  <div className="page-heading articles-heading"><div><h1>Артикули<TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" className="orders-info" aria-label="Какво показва списъкът"><Info/></button></TooltipTrigger><TooltipContent className="max-w-60 text-center">Каталог на артикули по SKU и категории. С „Админ / Инфлуенсър“ можеш да прегледаш екрана с правата на съответната роля.</TooltipContent></Tooltip></TooltipProvider></h1></div><div className="articles-actions"><Button variant="outline" size="icon" aria-label="Печат" title="Печат" onClick={exportPrint}><Printer/></Button><Button variant="outline" size="icon" aria-label="Експорт в PDF" title="Експорт в PDF" onClick={exportPdf}><FileText className="text-destructive"/></Button><Button variant="outline" size="icon" aria-label="Експорт в XLS" title="Експорт в XLS" onClick={exportXls}><FileSpreadsheet className="text-primary"/></Button>{manage&&<><Button variant="outline" size="icon" aria-label="Импорт от файл" title="Импорт от файл" disabled><Upload/></Button><input ref={fileInput} type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e=>{const file=e.target.files?.[0];if(file)importFile(file);e.target.value='';}}/><Button variant="outline" disabled onClick={()=>{setBulkCategory('');setBulkOpen(true);}}><FolderInput/>Смени категорията</Button><Button onClick={startNew}><Plus/>Добави артикул</Button></>}</div></div>
   <div className="articles-filters"><div className="articles-role-filter"><div className="segmented" role="group" aria-label="Преглед на екрана"><Button type="button" variant="ghost" className="segment" aria-pressed={manage} title="Админ · управление и пълна информация" onClick={()=>switchView('admin')}><ShieldCheck size={13}/>Админ</Button><Button type="button" variant="ghost" className="segment" aria-pressed={!manage} title="Инфлуенсър · каталог само за преглед" onClick={()=>switchView('influencer')}><User size={13}/>Инфлуенсър</Button></div>{!manage&&<div className="field"><label htmlFor="articles-as" className="sr-only">Преглед като инфлуенсър</label><select id="articles-as" aria-label="Преглед като инфлуенсър" title="Преглед като инфлуенсър" value={asInfluencer} onChange={e=>{setAsInfluencer(e.target.value);setPage(1);}}>{ARTICLE_INFLUENCERS.map(id=><option key={id} value={id}>{id}</option>)}</select></div>}</div><div className="search-box"><Search/><input aria-label="Търси по име" className="search-input" placeholder="Търсене по име…" value={name} onChange={e=>{setName(e.target.value);setPage(1);setSelection([]);}}/></div><div className="field"><label className="sr-only" htmlFor="article-sku-search">Търси по SKU</label><input id="article-sku-search" placeholder="SKU" value={sku} onChange={e=>{setSku(e.target.value);setPage(1);setSelection([]);}}/></div><Button variant="outline" size="icon" aria-label="Изчисти филтрите" title="Изчисти филтрите" disabled={!name&&!sku&&!category} onClick={clear}><X/></Button></div>
   {!manage&&<div className="delivery-filter-state article-view-state" role="status"><span>Преглед като инфлуенсър · {asInfluencer} · каталогът е само за четене</span></div>}
   {announcement&&<div className="delivery-notice" role="status"><Check size={16}/><span>{announcement}</span><Button variant="ghost" size="icon" aria-label="Затвори съобщението" onClick={()=>setAnnouncement('')}><X/></Button></div>}

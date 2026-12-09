@@ -1,0 +1,49 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@tanstack/react-query', () => ({
+  useSuspenseQuery: () => ({
+    data: {
+      articles: [
+        { id: 'a1', name: 'Парфюм 1', sku: 'PRF-001', stock: 25, category_id: 'c1', created_by: 'Демо', created_at: '2026-10-14T11:04', edited_by: '', edited_at: null },
+      ],
+      categories: [{ id: 'c1', name: 'Некатегоризирани', parent_id: null }],
+    },
+  }),
+}));
+vi.mock('@/lib/erp-query', () => ({ erpListsQuery: {} }));
+vi.mock('@/components/workspace-shell', () => ({ WorkspaceShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+
+import { Articles, resetSessionAddedArticles } from '@/routes/_workspace/articles';
+
+describe('Adding an article via dialog', () => {
+  beforeEach(() => {
+    resetSessionAddedArticles();
+  });
+
+  it('opens the dialog, validates required fields and duplicate SKU, and adds the new article to the list', () => {
+    render(<Articles />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Добави артикул' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    expect(screen.getByText('Въведете име на артикула.')).toBeInTheDocument();
+    expect(screen.getByText('Въведете SKU на артикула.')).toBeInTheDocument();
+    expect(screen.getByText('Изберете категория.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^Име/), { target: { value: 'Нов парфюм' } });
+    fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'prf-001' } });
+    fireEvent.change(screen.getByLabelText(/^Категория/), { target: { value: 'Нови продукти 06.11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    expect(screen.getByText('Артикул с този SKU вече съществува.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'PRF-999' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('PRF-999')).toBeInTheDocument();
+    expect(screen.getByText('Нов парфюм')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Нов парфюм');
+  });
+});
