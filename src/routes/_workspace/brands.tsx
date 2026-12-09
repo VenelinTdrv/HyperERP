@@ -14,8 +14,8 @@ export const Route = createFileRoute('/_workspace/brands')({
   component: Brands,
 });
 
-type Form = { name: string; origin: string; distributor: string };
-const blank: Form = { name: '', origin: '', distributor: '' };
+type Form = { name: string; origin: string; distributor: string; distributorAddress: string };
+const blank: Form = { name: '', origin: '', distributor: '', distributorAddress: '' };
 
 export function Brands() {
   const rows = useBrands();
@@ -40,7 +40,7 @@ export function Brands() {
     setSelected(null);
     setEditing(item);
     setErrors({});
-    setForm(item ? { name: item.name, origin: item.origin, distributor: item.distributor } : { ...blank });
+    setForm(item ? { name: item.name, origin: item.origin, distributor: item.distributor, distributorAddress: item.distributorAddress } : { ...blank });
     setEditor(true);
   };
 
@@ -58,10 +58,10 @@ export function Brands() {
       return;
     }
     if (editing) {
-      updateBrand(editing.id, { name, origin: form.origin, distributor: form.distributor });
+      updateBrand(editing.id, { name, origin: form.origin, distributor: form.distributor, distributorAddress: form.distributorAddress });
       setAnnouncement(`${name} · Промените са приложени само в демонстрацията.`);
     } else {
-      addBrand({ name, origin: form.origin, distributor: form.distributor });
+      addBrand({ name, origin: form.origin, distributor: form.distributor, distributorAddress: form.distributorAddress });
       setPage(1);
       setAnnouncement(`${name} · Марката е добавена само в демонстрацията.`);
     }
@@ -108,13 +108,14 @@ export function Brands() {
     <form className="delivery-editor" onSubmit={save} noValidate>
       <div className="field"><label htmlFor="brand-name">Име на марката<span className="required">*</span></label><input id="brand-name" required maxLength={100} placeholder="Напр. Lattafa" value={form.name} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'brand-name-error' : undefined} onChange={e => { setForm(prev => ({ ...prev, name: e.target.value })); setErrors(prev => ({ ...prev, name: undefined })); }} />{errors.name && <p id="brand-name-error" className="text-xs text-destructive" role="alert">{errors.name}</p>}</div>
       <div className="field"><label htmlFor="brand-distributor">Дистрибутор</label><input id="brand-distributor" maxLength={120} placeholder="Име на дистрибутора" value={form.distributor} onChange={e => setForm(prev => ({ ...prev, distributor: e.target.value }))} /></div>
+      <div className="field"><label htmlFor="brand-distributor-address">Адрес на дистрибутора</label><textarea id="brand-distributor-address" rows={2} maxLength={250} placeholder="Град, улица и номер" value={form.distributorAddress} onChange={e => setForm(prev => ({ ...prev, distributorAddress: e.target.value }))} /></div>
       <div className="field"><label htmlFor="brand-origin">Държава / Произход</label><input id="brand-origin" maxLength={80} placeholder="Напр. ОАЕ" value={form.origin} onChange={e => setForm(prev => ({ ...prev, origin: e.target.value }))} /></div>
       <div className="flex justify-end gap-2 pt-2"><Button variant="outline" type="button" onClick={() => setEditor(false)}>Отказ</Button><Button type="submit"><Check />Запази</Button></div>
     </form>
   </DialogContent></Dialog>
 
   <Dialog open={selected !== null} onOpenChange={o => { if (!o) setSelected(null); }}><DialogContent><DialogHeader><DialogTitle className="article-dialog-title">{selected?.name}</DialogTitle><DialogDescription>Марка #{selected?.id} · примерни данни</DialogDescription></DialogHeader>
-    {selected && <><dl className="delivery-details"><div><dt>Марка</dt><dd>{selected.name}</dd></div><div><dt>Дистрибутор</dt><dd>{selected.distributor || '—'}</dd></div><div><dt>Държава / Произход</dt><dd>{selected.origin || '—'}</dd></div><div><dt>Създадена от</dt><dd>{selected.createdBy}</dd></div><div><dt>Създадена на</dt><dd>{selected.createdAt}</dd></div></dl><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setSelected(null)}>Затвори</Button><Button onClick={() => open(selected)}><Pencil />Редактирай</Button></div></>}
+    {selected && <><dl className="delivery-details"><div><dt>Марка</dt><dd>{selected.name}</dd></div><div><dt>Дистрибутор</dt><dd>{selected.distributor || '—'}</dd></div><div className="col-span-2"><dt>Адрес на дистрибутора</dt><dd className="whitespace-pre-wrap break-words">{selected.distributorAddress || '—'}</dd></div><div><dt>Държава / Произход</dt><dd>{selected.origin || '—'}</dd></div><div><dt>Създадена от</dt><dd>{selected.createdBy}</dd></div><div><dt>Създадена на</dt><dd>{selected.createdAt}</dd></div></dl><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setSelected(null)}>Затвори</Button><Button onClick={() => open(selected)}><Pencil />Редактирай</Button></div></>}
   </DialogContent></Dialog>
 
   <Dialog open={deleting !== null} onOpenChange={o => { if (!o) setDeleting(null); }}><DialogContent><DialogHeader><DialogTitle className="article-dialog-title">Изтриване на марка?</DialogTitle><DialogDescription>„{deleting?.name}“ ще бъде премахната само от демонстрационния списък.</DialogDescription></DialogHeader>
