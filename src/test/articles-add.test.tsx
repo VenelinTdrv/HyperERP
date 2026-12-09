@@ -21,6 +21,32 @@ describe('Adding an article via dialog', () => {
     resetSessionAddedArticles();
   });
 
+  it('searches saved manufacturers, selects with the keyboard and accepts a new manufacturer', () => {
+    render(<Articles />);
+    fireEvent.click(screen.getByRole('button', { name: 'Добави артикул' }));
+    fireEvent.change(screen.getByLabelText(/^Име/), { target: { value: 'Тестов артикул' } });
+    fireEvent.change(screen.getByLabelText(/^SKU/), { target: { value: 'TEST-MAKER' } });
+    fireEvent.change(screen.getByLabelText(/^Категория/), { target: { value: 'Некатегоризирани' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Информация за етикет' }));
+    const input = screen.getByRole('combobox', { name: 'Производител' });
+    fireEvent.change(input, { target: { value: 'Тестов производител' } });
+    expect(screen.getByText('Няма съвпадение — ще се запише въведеният производител.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Добави артикул' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Информация за етикет' }));
+    const nextInput = screen.getByRole('combobox', { name: 'Производител' });
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори списъка с производители' }));
+    expect(screen.getByRole('option', { name: 'Тестов производител' })).toBeInTheDocument();
+    fireEvent.change(nextInput, { target: { value: 'Тестов' } });
+    fireEvent.keyDown(nextInput, { key: 'ArrowDown' });
+    fireEvent.keyDown(nextInput, { key: 'Enter' });
+    expect(nextInput).toHaveValue('Тестов производител');
+    expect(nextInput).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.focus(nextInput);
+    fireEvent.keyDown(nextInput, { key: 'Escape' });
+    expect(nextInput).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('opens the dialog, validates required fields and duplicate SKU, and adds the new article to the list', () => {
     render(<Articles />);
 
