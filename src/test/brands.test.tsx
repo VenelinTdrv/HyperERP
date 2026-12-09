@@ -23,6 +23,7 @@ describe('Brands nomenclature', () => {
     expect(screen.getByText('Марка с това име вече съществува.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Име на марката/), { target: { value: 'Swiss Arabian' } });
+    fireEvent.change(screen.getByLabelText('Дистрибутор'), { target: { value: 'Тестов дистрибутор' } });
     fireEvent.change(screen.getByLabelText('Държава / Произход'), { target: { value: 'ОАЕ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
@@ -32,5 +33,12 @@ describe('Brands nomenclature', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Преглед Swiss Arabian' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Swiss Arabian');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Тестов дистрибутор');
+    fireEvent.click(screen.getByRole('button', { name: 'Редактирай' }));
+    expect(screen.getByLabelText('Дистрибутор')).toHaveValue('Тестов дистрибутор');
+    fireEvent.change(screen.getByLabelText('Дистрибутор'), { target: { value: 'Нов дистрибутор' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Преглед Swiss Arabian' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Нов дистрибутор');
   });
 });

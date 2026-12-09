@@ -4,17 +4,18 @@ export type Brand = {
   id: number;
   name: string;
   origin: string;
+  distributor: string;
   createdAt: string;
   createdBy: string;
 };
 
 const INITIAL_BRANDS: Brand[] = [
-  { id: 1, name: 'Lattafa', origin: 'ОАЕ', createdAt: '14.10.2026, 09:00', createdBy: 'Венелин Тодоров' },
-  { id: 2, name: 'Afnan', origin: 'ОАЕ', createdAt: '14.10.2026, 09:05', createdBy: 'Венелин Тодоров' },
-  { id: 3, name: 'Armaf', origin: 'ОАЕ', createdAt: '14.10.2026, 09:10', createdBy: 'Венелин Тодоров' },
-  { id: 4, name: 'Al Haramain', origin: 'ОАЕ', createdAt: '14.10.2026, 09:15', createdBy: 'Венелин Тодоров' },
-  { id: 5, name: 'Maison Alhambra', origin: 'ОАЕ', createdAt: '14.10.2026, 09:20', createdBy: 'Венелин Тодоров' },
-  { id: 6, name: 'Rasasi', origin: 'ОАЕ', createdAt: '14.10.2026, 09:25', createdBy: 'Венелин Тодоров' },
+  { id: 1, name: 'Lattafa', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:00', createdBy: 'Венелин Тодоров' },
+  { id: 2, name: 'Afnan', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:05', createdBy: 'Венелин Тодоров' },
+  { id: 3, name: 'Armaf', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:10', createdBy: 'Венелин Тодоров' },
+  { id: 4, name: 'Al Haramain', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:15', createdBy: 'Венелин Тодоров' },
+  { id: 5, name: 'Maison Alhambra', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:20', createdBy: 'Венелин Тодоров' },
+  { id: 6, name: 'Rasasi', origin: 'ОАЕ', distributor: '', createdAt: '14.10.2026, 09:25', createdBy: 'Венелин Тодоров' },
 ];
 
 let brands: Brand[] = [...INITIAL_BRANDS];
@@ -31,11 +32,12 @@ export function useBrands(): Brand[] {
   );
 }
 
-export function addBrand(input: { name: string; origin: string }): Brand {
+export function addBrand(input: { name: string; origin: string; distributor?: string }): Brand {
   const next: Brand = {
     id: Math.max(0, ...brands.map(b => b.id)) + 1,
     name: input.name.trim(),
     origin: input.origin.trim(),
+    distributor: input.distributor?.trim() ?? '',
     createdAt: nowLabel(),
     createdBy: 'Венелин Тодоров',
   };
@@ -44,8 +46,8 @@ export function addBrand(input: { name: string; origin: string }): Brand {
   return next;
 }
 
-export function updateBrand(id: number, input: { name: string; origin: string }): void {
-  brands = brands.map(b => b.id === id ? { ...b, name: input.name.trim(), origin: input.origin.trim() } : b);
+export function updateBrand(id: number, input: { name: string; origin: string; distributor?: string }): void {
+  brands = brands.map(b => b.id === id ? { ...b, name: input.name.trim(), origin: input.origin.trim(), distributor: input.distributor?.trim() ?? b.distributor } : b);
   emit();
 }
 
