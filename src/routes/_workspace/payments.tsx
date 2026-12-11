@@ -10,6 +10,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useOrders, total } from '@/lib/orders-store';
 import { downloadPaymentsXls, openPaymentsPrint } from '@/lib/payments-export';
 import { SELLERS, sellerType } from '@/lib/sellers';
+import { initial, usePayments, setPayments, type Form, type Payment } from '@/lib/payments-store';
+export { initial };
+export type { Payment };
 
 export const Route = createFileRoute('/_workspace/payments')({
   head:()=>({meta:[{title:'HyperERP · Плащания'},{name:'description',content:'Плащания по продажбите от Еконт и Pigeon — наложен платеж и банков път, със статус и сума.'},{property:'og:title',content:'HyperERP · Плащания'},{property:'og:description',content:'Списък с плащания по продажби, филтри по вид, куриер и статус, създаване и редакция.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
@@ -20,58 +23,16 @@ const STATUSES=['Очаквано','Получено','Частично','Отк
 const METHODS=['Наложен платеж','Банков път'] as const;
 const SOURCES=['Еконт','Pigeon'] as const;
 const WAREHOUSES=['Склад Главен','Склад София','Склад Варна'] as const;
-const CLIENT_META:Record<string,{phone:string;settlement:string;warehouse:string}>={
- 'Мария Иванова':{phone:'0888214305',settlement:'Ямбол',warehouse:'Склад Главен'},
- 'Иван Георгиев':{phone:'0899630112',settlement:'София',warehouse:'Склад София'},
- 'Анна Стоянова':{phone:'0885472918',settlement:'Пловдив',warehouse:'Склад София'},
- 'Румяна Дончева':{phone:'0877550241',settlement:'Варна',warehouse:'Склад Варна'},
- 'Елена Петрова':{phone:'0898116734',settlement:'Ямбол',warehouse:'Склад Главен'},
- 'Десислава Николова':{phone:'0876903552',settlement:'Бургас',warehouse:'Склад Варна'},
- 'Петър Димитров':{phone:'0884276118',settlement:'София',warehouse:'Склад София'},
- 'Стефан Колев':{phone:'0893641870',settlement:'Ямбол',warehouse:'Склад Главен'},
- 'Кирил Атанасов':{phone:'0882308445',settlement:'Пловдив',warehouse:'Склад София'},
- 'Ирина Георгиева':{phone:'0887952613',settlement:'Варна',warehouse:'Склад Варна'},
-};
-const meta=(c:string)=>CLIENT_META[c]??{phone:'',settlement:'',warehouse:''};
 export { SELLERS, sellerType };
 const todayISO=()=>new Date().toLocaleDateString('en-CA');
-const day=(back:number)=>{const d=new Date();d.setDate(d.getDate()-back);return d.toLocaleDateString('en-CA');};
 const ADMIN='Венелин Тодоров';
-type Form={orderId:string;saleId:string;client:string;agent:string;amount:string;method:string;source:string;status:string;date:string;reference:string;note:string};
-export type Payment=Form&{id:string;phone:string;settlement:string;warehouse:string;paid:string;edited?:string;editedBy?:string};
 export type PaymentFilter={q:string;method:string;source:string;status:string;agent:string;from:string;to:string;orderedBy:string;phone:string;settlement:string;warehouse:string;amountFrom:string;amountTo:string;paidFrom:string;paidTo:string};
 export const EXTRA_KEYS=['orderedBy','phone','settlement','warehouse','amountFrom','amountTo','paidFrom','paidTo'] as const;
 export type ExtraFilter=Pick<PaymentFilter,typeof EXTRA_KEYS[number]>;
 export const emptyExtra:ExtraFilter=Object.fromEntries(EXTRA_KEYS.map(k=>[k,''])) as ExtraFilter;
 export const extraChanged=(draft:ExtraFilter,applied:ExtraFilter)=>EXTRA_KEYS.some(k=>draft[k]!==applied[k]);
 const blank:Form={orderId:'',saleId:'',client:'',agent:'Виктория Григорова',amount:'',method:'Наложен платеж',source:'Еконт',status:'Очаквано',date:todayISO(),reference:'',note:''};
-const p=(n:number,o:string,c:string,a:number,m:string,s:string,st:string,d:string,r:string,agent:string,edited?:string,editedBy?:string):Payment=>({id:`PAY-${String(n).padStart(5,'0')}`,orderId:o,saleId:o.replace('ORD','SAL'),client:c,agent,amount:a.toFixed(2),method:m,source:s,status:st,date:d,reference:r,note:'',...meta(c),paid:(st==='Получено'||st==='Частично')?d:'',edited:edited??'',editedBy:editedBy??''});
 export const paymentMatches=(r:Payment,f:PaymentFilter)=>{const s=f.q.trim().toLocaleLowerCase('bg-BG');const who=f.orderedBy.trim().toLocaleLowerCase('bg-BG');const tel=f.phone.trim().replace(/\D/g,'');const town=f.settlement.trim().toLocaleLowerCase('bg-BG');const amt=Number(r.amount);return(!s||[r.id,r.orderId,r.saleId,r.client,r.reference,r.agent].some(v=>v.toLocaleLowerCase('bg-BG').includes(s)))&&(!f.method||r.method===f.method)&&(!f.source||r.source===f.source)&&(!f.agent||r.agent===f.agent)&&(!f.from||r.date>=f.from)&&(!f.to||r.date<=f.to)&&(!f.status||r.status===f.status)&&(!who||r.client.toLocaleLowerCase('bg-BG').includes(who))&&(!tel||r.phone.replace(/\D/g,'').includes(tel))&&(!town||r.settlement.toLocaleLowerCase('bg-BG').includes(town))&&(!f.warehouse||r.warehouse===f.warehouse)&&(f.amountFrom===''||amt>=Number(f.amountFrom.replace(',','.')))&&(f.amountTo===''||amt<=Number(f.amountTo.replace(',','.')))&&(!f.paidFrom||r.paid>=f.paidFrom)&&(!f.paidTo||r.paid<=f.paidTo);};
-export const initial:Payment[]=[
- p(23,'ORD-0024','Мария Иванова',73.9,'Банков път','Pigeon','Получено',todayISO(),'PG-77166','Виктория Григорова',`${todayISO()}T11:20`,ADMIN),
- p(22,'ORD-0022','Иван Георгиев',88.9,'Наложен платеж','Еконт','Получено',todayISO(),'EC-1048941','Елена Петрова'),
- p(21,'ORD-0019','Анна Стоянова',56.9,'Наложен платеж','Pigeon','Очаквано',todayISO(),'PG-77163','Мария Иванова',`${day(1)}T15:42`,ADMIN),
- p(20,'ORD-0017','Румяна Дончева',112.9,'Банков път','Pigeon','Частично',todayISO(),'PG-77161','Козметик Груп ООД'),
- p(19,'ORD-0024','Мария Иванова',48.9,'Наложен платеж','Еконт','Получено',todayISO(),'EC-1048933','Виктория Григорова'),
- p(18,'ORD-0023','Елена Петрова',118.9,'Банков път','Pigeon','Очаквано',todayISO(),'PG-77160','Козметик Груп ООД'),
- p(17,'ORD-0022','Иван Георгиев',65.5,'Наложен платеж','Еконт','Частично',todayISO(),'EC-1048927','Елена Петрова',`${day(2)}T09:05`,ADMIN),
- p(16,'ORD-0021','Десислава Николова',89.9,'Банков път','Pigeon','Отказано',todayISO(),'PG-77158','Мария Иванова'),
- p(15,'ORD-0020','Петър Димитров',52.9,'Наложен платеж','Pigeon','Върнато',todayISO(),'PG-77153','Виктория Григорова'),
- p(14,'ORD-0019','Анна Стоянова',134.9,'Наложен платеж','Еконт','Получено',day(1),'EC-1048822','Козметик Груп ООД'),
- p(13,'ORD-0018','Стефан Колев',76.9,'Банков път','Pigeon','Очаквано',day(1),'PG-77119','Елена Петрова'),
- p(12,'ORD-0017','Румяна Дончева',99.9,'Наложен платеж','Еконт','Получено',day(2),'EC-1048688','Мария Иванова'),
- p(11,'ORD-0016','Кирил Атанасов',145.9,'Банков път','Pigeon','Частично',day(3),'PG-77066','Козметик Груп ООД'),
- p(10,'ORD-0024','Мария Иванова',102.9,'Наложен платеж','Еконт','Очаквано',todayISO(),'EC-1048820','Виктория Григорова'),
- p(9,'ORD-0023','Елена Петрова',73.9,'Банков път','Pigeon','Получено',day(1),'PG-77120','Мария Иванова'),
- p(8,'ORD-0022','Иван Георгиев',109.9,'Наложен платеж','Еконт','Получено',day(1),'EC-1048711','Козметик Груп ООД'),
- p(7,'ORD-0021','Десислава Николова',53.9,'Банков път','Pigeon','Частично',day(2),'PG-77098','Елена Петрова'),
- p(6,'ORD-0020','Петър Димитров',142.9,'Наложен платеж','Еконт','Отказано',day(2),'EC-1048602','Козметик Груп ООД'),
- p(5,'ORD-0019','Анна Стоянова',39.9,'Наложен платеж','Pigeon','Получено',day(3),'PG-77031','Виктория Григорова'),
- p(4,'ORD-0018','Стефан Колев',62.9,'Наложен платеж','Еконт','Върнато',day(4),'EC-1048455','Мария Иванова'),
- p(3,'ORD-0017','Румяна Дончева',82.9,'Банков път','Pigeon','Получено',day(4),'PG-76980','Елена Петрова'),
- p(2,'ORD-0016','Кирил Атанасов',211.9,'Наложен платеж','Еконт','Очаквано',day(5),'EC-1048301','Козметик Груп ООД'),
- p(1,'ORD-0015','Ирина Георгиева',123.9,'Банков път','Pigeon','Получено',day(6),'PG-76902','Козметик Груп ООД'),
-];
 export const paymentTotals=(rows:{amount:number|string;method:string;orderId?:string}[],shipping:Record<string,number>={})=>{const sum=(xs:{amount:number|string}[])=>Math.round(xs.reduce((a,r)=>a+Number(r.amount),0)*100)/100;const ship=Math.round(rows.reduce((a,r)=>a+Number(shipping[r.orderId??'']||0),0)*100)/100;const total=sum(rows);return{total,cash:sum(rows.filter(r=>r.method==='Наложен платеж')),shipping:ship,margin:Math.round((total-ship)*100)/100};};
 // Sales per seller for the „Всички инфлуенсъри и търговци“ labels: amount and share of
 // all sellers, over the same filters but ignoring the chosen person so the numbers stay stable.
@@ -85,7 +46,8 @@ const TILE_TONE:Record<(typeof STATUSES)[number],string>={'Очаквано':'pe
 
 function Payments(){
  const orders=useOrders();
- const [rows,setRows]=useState(initial);
+ const rows=usePayments();
+ const setRows=setPayments;
  const [q,setQ]=useState('');const [method,setMethod]=useState('');const [source,setSource]=useState('');const [status,setStatus]=useState('');const [agent,setAgent]=useState('');
  const [extra,setExtra]=useState<ExtraFilter>(emptyExtra);const [applied,setApplied]=useState<ExtraFilter>(emptyExtra);
  const setExtraKey=(k:keyof ExtraFilter,v:string)=>setExtra(prev=>({...prev,[k]:v}));
@@ -127,7 +89,7 @@ function Payments(){
   const data={...form,orderId:form.orderId.trim(),saleId:form.saleId.trim()||form.orderId.trim().replace('ORD','SAL'),client:form.client.trim(),amount:a.toFixed(2),reference:form.reference.trim(),note:form.note.trim()};
   let id=editing?.id??'';
   if(editing)setRows(prev=>prev.map(r=>r.id===editing.id?{...r,...data,id:editing.id,paid:(data.status==='Получено'||data.status==='Частично')?(r.paid||data.date):'',edited:now(),editedBy:ADMIN}:r));
-  else{const n=Math.max(0,...rows.map(r=>Number(r.id.slice(4))))+1;id=`PAY-${String(n).padStart(5,'0')}`;setRows(prev=>[{...data,id,phone:'',settlement:'',warehouse:'',paid:(data.status==='Получено'||data.status==='Частично')?data.date:''},...prev]);}
+  else{const n=Math.max(0,...rows.map(r=>Number(r.id.slice(4))))+1;id=`PAY-${String(n).padStart(5,'0')}`;setRows(prev=>[{...data,id,createdBy:ADMIN,phone:'',settlement:'',warehouse:'',paid:(data.status==='Получено'||data.status==='Частично')?data.date:''},...prev]);}
   setEditor(false);setAnnouncement(`${id} · ${editing?'Промените са приложени':'Плащането е добавено'} само в демонстрацията.`);
  };
  const remove=()=>{if(!deleting)return;setRows(prev=>prev.filter(r=>r.id!==deleting.id));setAnnouncement(`${deleting.id} · Плащането е изтрито само в демонстрацията.`);setDeleting(null);};
