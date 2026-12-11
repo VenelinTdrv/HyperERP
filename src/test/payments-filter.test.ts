@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { emptyExtra, EXTRA_KEYS, extraChanged, initial, paymentMatches, paymentTotals, sellerShare, SELLERS, type PaymentFilter } from '@/routes/_workspace/payments';
 import { useOrders } from '@/lib/orders-store';
 
-const empty: PaymentFilter = { q: '', method: '', source: '', status: '', agent: '', from: '', to: '', orderedBy: '', phone: '', settlement: '', warehouse: '', amountFrom: '', amountTo: '', paidFrom: '', paidTo: '' };
+const empty: PaymentFilter = { q: '', method: '', source: '', status: '', editedBy: '', agent: '', from: '', to: '', orderedBy: '', phone: '', settlement: '', warehouse: '', amountFrom: '', amountTo: '', paidFrom: '', paidTo: '' };
 const today = new Date().toLocaleDateString('en-CA');
 
 describe('Payments filter by influencer or merchant', () => {
@@ -122,5 +122,19 @@ describe('Payments second row starts searching on the magnifier', () => {
   const draft = { ...emptyExtra, warehouse: 'Склад София' };
   expect(extraChanged(draft, draft)).toBe(false);
   expect(extraChanged(draft, emptyExtra)).toBe(true);
+ });
+});
+
+describe('Payments edited-by filter', () => {
+ it('keeps only cash-on-delivery payments edited by Miryana', () => {
+  const rows = initial.filter(row => paymentMatches(row, { ...empty, editedBy: 'Миряна Тенева' }));
+  expect(rows).toHaveLength(6);
+  expect(rows.every(row => row.editedBy === 'Миряна Тенева' && row.method === 'Наложен платеж')).toBe(true);
+ });
+
+ it('keeps only bank payments edited by Denis', () => {
+  const rows = initial.filter(row => paymentMatches(row, { ...empty, editedBy: 'Денис Алексиев' }));
+  expect(rows).toHaveLength(4);
+  expect(rows.every(row => row.editedBy === 'Денис Алексиев' && row.method === 'Банков път')).toBe(true);
  });
 });

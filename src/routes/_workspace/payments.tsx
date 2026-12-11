@@ -32,13 +32,14 @@ const dateFromISO=(value:string)=>new Date(`${value}T00:00:00`);
 const dateToISO=(value:Date)=>value.toLocaleDateString('en-CA');
 const shortDate=(value:string)=>dateFromISO(value).toLocaleDateString('bg-BG');
 const ADMIN='Венелин Тодоров';
-export type PaymentFilter={q:string;method:string;source:string;status:string;agent:string;from:string;to:string;orderedBy:string;phone:string;settlement:string;warehouse:string;amountFrom:string;amountTo:string;paidFrom:string;paidTo:string};
+export type PaymentFilter={q:string;method:string;source:string;status:string;editedBy:string;agent:string;from:string;to:string;orderedBy:string;phone:string;settlement:string;warehouse:string;amountFrom:string;amountTo:string;paidFrom:string;paidTo:string};
 export const EXTRA_KEYS=['orderedBy','phone','settlement','warehouse','amountFrom','amountTo','paidFrom','paidTo'] as const;
 export type ExtraFilter=Pick<PaymentFilter,typeof EXTRA_KEYS[number]>;
 export const emptyExtra:ExtraFilter=Object.fromEntries(EXTRA_KEYS.map(k=>[k,''])) as ExtraFilter;
 export const extraChanged=(draft:ExtraFilter,applied:ExtraFilter)=>EXTRA_KEYS.some(k=>draft[k]!==applied[k]);
 const blank:Form={orderId:'',saleId:'',client:'',agent:'Виктория Григорова',amount:'',method:'Наложен платеж',source:'Еконт',status:'Очаквано',date:todayISO(),reference:'',note:''};
-export const paymentMatches=(r:Payment,f:PaymentFilter)=>{const s=f.q.trim().toLocaleLowerCase('bg-BG');const who=f.orderedBy.trim().toLocaleLowerCase('bg-BG');const tel=f.phone.trim().replace(/\D/g,'');const town=f.settlement.trim().toLocaleLowerCase('bg-BG');const amt=Number(r.amount);return(!s||[r.id,r.orderId,r.saleId,r.client,r.reference,r.agent].some(v=>v.toLocaleLowerCase('bg-BG').includes(s)))&&(!f.method||r.method===f.method)&&(!f.source||r.source===f.source)&&(!f.agent||r.agent===f.agent)&&(!f.from||r.date>=f.from)&&(!f.to||r.date<=f.to)&&(!f.status||r.status===f.status)&&(!who||r.client.toLocaleLowerCase('bg-BG').includes(who))&&(!tel||r.phone.replace(/\D/g,'').includes(tel))&&(!town||r.settlement.toLocaleLowerCase('bg-BG').includes(town))&&(!f.warehouse||r.warehouse===f.warehouse)&&(f.amountFrom===''||amt>=Number(f.amountFrom.replace(',','.')))&&(f.amountTo===''||amt<=Number(f.amountTo.replace(',','.')))&&(!f.paidFrom||r.paid>=f.paidFrom)&&(!f.paidTo||r.paid<=f.paidTo);};
+const paymentEditor=(row:Payment)=>row.editedBy||(row.edited?ADMIN:'');
+export const paymentMatches=(r:Payment,f:PaymentFilter)=>{const s=f.q.trim().toLocaleLowerCase('bg-BG');const who=f.orderedBy.trim().toLocaleLowerCase('bg-BG');const tel=f.phone.trim().replace(/\D/g,'');const town=f.settlement.trim().toLocaleLowerCase('bg-BG');const amt=Number(r.amount);return(!s||[r.id,r.orderId,r.saleId,r.client,r.reference,r.agent].some(v=>v.toLocaleLowerCase('bg-BG').includes(s)))&&(!f.method||r.method===f.method)&&(!f.source||r.source===f.source)&&(!f.agent||r.agent===f.agent)&&(!f.from||r.date>=f.from)&&(!f.to||r.date<=f.to)&&(!f.status||r.status===f.status)&&(!f.editedBy||paymentEditor(r)===f.editedBy)&&(!who||r.client.toLocaleLowerCase('bg-BG').includes(who))&&(!tel||r.phone.replace(/\D/g,'').includes(tel))&&(!town||r.settlement.toLocaleLowerCase('bg-BG').includes(town))&&(!f.warehouse||r.warehouse===f.warehouse)&&(f.amountFrom===''||amt>=Number(f.amountFrom.replace(',','.')))&&(f.amountTo===''||amt<=Number(f.amountTo.replace(',','.')))&&(!f.paidFrom||r.paid>=f.paidFrom)&&(!f.paidTo||r.paid<=f.paidTo);};
 export const paymentTotals=(rows:{amount:number|string;method:string;orderId?:string}[],shipping:Record<string,number>={})=>{const sum=(xs:{amount:number|string}[])=>Math.round(xs.reduce((a,r)=>a+Number(r.amount),0)*100)/100;const ship=Math.round(rows.reduce((a,r)=>a+Number(shipping[r.orderId??'']||0),0)*100)/100;const total=sum(rows);return{total,cash:sum(rows.filter(r=>r.method==='Наложен платеж')),shipping:ship,margin:Math.round((total-ship)*100)/100};};
 // Sales per seller for the „Всички инфлуенсъри и търговци“ labels: amount and share of
 // all sellers, over the same filters but ignoring the chosen person so the numbers stay stable.
@@ -54,7 +55,7 @@ function Payments(){
  const orders=useOrders();
  const rows=usePayments();
  const setRows=setPayments;
- const [q,setQ]=useState('');const [method,setMethod]=useState('');const [source,setSource]=useState('');const [status,setStatus]=useState('');const [agent,setAgent]=useState('');
+ const [q,setQ]=useState('');const [method,setMethod]=useState('');const [source,setSource]=useState('');const [status,setStatus]=useState('');const [editedBy,setEditedBy]=useState('');const [agent,setAgent]=useState('');
  const [extra,setExtra]=useState<ExtraFilter>(emptyExtra);const [applied,setApplied]=useState<ExtraFilter>(emptyExtra);
  const setExtraKey=(k:keyof ExtraFilter,v:string)=>setExtra(prev=>({...prev,[k]:v}));
  const runSearch=()=>{setApplied(extra);setPage(1);};
@@ -68,8 +69,9 @@ function Payments(){
  const [form,setForm]=useState<Form>(blank);const [errors,setErrors]=useState<Record<string,string>>({});
  const [selected,setSelected]=useState<Payment|null>(null);const [deleting,setDeleting]=useState<Payment|null>(null);
  const [announcement,setAnnouncement]=useState('');
- const base=rows.filter(r=>paymentMatches(r,{q,method,source,status:'',agent,from,to,...applied}));
- const share=sellerShare(rows,{q,method,source,status:'',agent:'',from,to,...applied});
+ const editors=[...new Set(rows.map(paymentEditor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'bg-BG'));
+ const base=rows.filter(r=>paymentMatches(r,{q,method,source,status:'',editedBy,agent,from,to,...applied}));
+ const share=sellerShare(rows,{q,method,source,status:'',editedBy,agent:'',from,to,...applied});
  const filtered=base.filter(r=>!status||r.status===status);
  const tiles=[{label:'Всички',Icon:Wallet,value:base.length,status:'',tone:'info'},...STATUSES.map(st=>({label:st,Icon:TILE_ICONS[st],value:base.filter(r=>r.status===st).length,status:st,tone:TILE_TONE[st]}))];
  const pages=Math.max(1,Math.ceil(filtered.length/(pageSize||filtered.length||1)));const cur=Math.min(page,pages);
@@ -80,7 +82,7 @@ function Payments(){
  const exportXls=()=>downloadPaymentsXls(filtered);
  const exportPdf=()=>openPaymentsPrint(filtered,'Плащания');
  const exportPrint=exportPdf;
- const clear=()=>{setQ('');setMethod('');setSource('');setStatus('');setAgent('');setExtra(emptyExtra);setApplied(emptyExtra);setFrom(todayISO());setTo(todayISO());setPage(1);};
+ const clear=()=>{setQ('');setMethod('');setSource('');setStatus('');setEditedBy('');setAgent('');setExtra(emptyExtra);setApplied(emptyExtra);setFrom(todayISO());setTo(todayISO());setPage(1);};
  const pickPeriod=(range:DateRange|undefined)=>{setPeriodDraft(range??{from:undefined,to:undefined});if(!range?.from)return;setFrom(dateToISO(range.from));setTo(dateToISO(range.to??range.from));setPage(1);};
  const open=(x:Payment|null)=>{setSelected(null);setEditing(x);setErrors({});setForm(x?{...x}:{...blank});setEditor(true);};
  const set=(k:keyof Form,v:string)=>{setForm(f=>({...f,[k]:v}));setErrors(e=>{const n={...e};delete n[k];return n;});};
@@ -118,10 +120,11 @@ function Payments(){
     </PopoverContent>
    </Popover>
    <div className="field"><select aria-label="Статус" value={status} onChange={ev=>{setStatus(ev.target.value);setPage(1);}}><option value="">Всички статуси</option>{STATUSES.map(x=><option key={x}>{x}</option>)}</select></div>
+   <div className="field"><select className="payments-editor-filter" aria-label="Редактирано от" value={editedBy} onChange={ev=>{setEditedBy(ev.target.value);setPage(1);}}><option value="">Всички редактори</option>{editors.map(name=><option key={name} value={name}>{name}</option>)}</select></div>
    <div className="field"><select aria-label="Инфлуенсър / Търговец" value={agent} onChange={ev=>{setAgent(ev.target.value);setPage(1);}}><option value="">Всички инфлуенсъри и търговци</option>{SELLERS.map(s=><option key={s.id} value={s.id}>{s.id} · {s.type} · {money(share[s.id]!.amount)} · {share[s.id]!.pct}%</option>)}</select></div>
    <div className="field"><select aria-label="Вид плащане" value={method} onChange={ev=>{setMethod(ev.target.value);setPage(1);}}><option value="">Всички видове</option>{METHODS.map(x=><option key={x}>{x}</option>)}</select></div>
    <div className="field"><select aria-label="Куриер" value={source} onChange={ev=>{setSource(ev.target.value);setPage(1);}}><option value="">Всички куриери</option>{SOURCES.map(x=><option key={x}>{x}</option>)}</select></div>
-   <Button variant="outline" disabled={!q&&!method&&!source&&!status&&!agent&&!datesChanged&&!extraDirty} onClick={clear}><X/>Изчисти</Button></div>
+   <Button variant="outline" disabled={!q&&!method&&!source&&!status&&!editedBy&&!agent&&!datesChanged&&!extraDirty} onClick={clear}><X/>Изчисти</Button></div>
   <div className="suppliers-filters transfers-filters payments-filters-extra">
    <div className="field"><label htmlFor="pay-f-ordered">Поръчана от</label><input id="pay-f-ordered" placeholder="Име на поръчителя" value={extra.orderedBy} onChange={ev=>setExtraKey('orderedBy',ev.target.value)} onKeyDown={enterToSearch}/></div>
    <div className="field"><label htmlFor="pay-f-phone">Телефон</label><input id="pay-f-phone" type="tel" placeholder="Телефон" value={extra.phone} onChange={ev=>setExtraKey('phone',ev.target.value)} onKeyDown={enterToSearch}/></div>
