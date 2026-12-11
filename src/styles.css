@@ -519,6 +519,7 @@ dl.reports-summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .payments-content .suppliers-filters .search-box { flex:1 1 150px; min-width:140px; }
 .payments-content .suppliers-filters .field { flex:0 0 auto; }
 .payments-content .suppliers-filters .field input[type="date"] { width:124px; }
+.payments-content .suppliers-filters .payments-period-trigger { height:38px; min-width:210px; justify-content:flex-start; white-space:nowrap; }
 .payments-content .suppliers-filters .field select { min-width:0; width:auto; font-size:12px; }
 .payments-content .suppliers-filters .field select[aria-label="Инфлуенсър / Търговец"] { max-width:250px; }
 .payments-content .payments-filters-extra { display:grid; grid-template-columns:minmax(0,1fr) 108px minmax(0,128px) minmax(0,116px) minmax(0,0.9fr) 254px auto; gap:10px; align-items:end; margin-bottom:14px; }

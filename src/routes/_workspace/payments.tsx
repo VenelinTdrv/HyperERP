@@ -1,8 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Check, CheckCheck, CircleDollarSign, Clock3, Eye, FileSpreadsheet, FileText, Info, MoreVertical, Pencil, Plus, Printer, RotateCcw, Search, ShieldCheck, Trash2, Wallet, X, XCircle } from 'lucide-react';
+import type { DateRange } from 'react-day-picker';
+import { CalendarDays, Check, CheckCheck, ChevronDown, CircleDollarSign, Clock3, Eye, FileSpreadsheet, FileText, Info, MoreVertical, Pencil, Plus, Printer, RotateCcw, Search, ShieldCheck, Trash2, Wallet, X, XCircle } from 'lucide-react';
 import { WorkspaceShell } from '@/components/workspace-shell';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Pagination } from '@/components/pagination';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -25,6 +28,9 @@ const SOURCES=['Еконт','Pigeon'] as const;
 const WAREHOUSES=['Склад Главен','Склад София','Склад Варна'] as const;
 export { SELLERS, sellerType };
 const todayISO=()=>new Date().toLocaleDateString('en-CA');
+const dateFromISO=(value:string)=>new Date(`${value}T00:00:00`);
+const dateToISO=(value:Date)=>value.toLocaleDateString('en-CA');
+const shortDate=(value:string)=>dateFromISO(value).toLocaleDateString('bg-BG');
 const ADMIN='Венелин Тодоров';
 export type PaymentFilter={q:string;method:string;source:string;status:string;agent:string;from:string;to:string;orderedBy:string;phone:string;settlement:string;warehouse:string;amountFrom:string;amountTo:string;paidFrom:string;paidTo:string};
 export const EXTRA_KEYS=['orderedBy','phone','settlement','warehouse','amountFrom','amountTo','paidFrom','paidTo'] as const;
@@ -54,6 +60,8 @@ function Payments(){
  const runSearch=()=>{setApplied(extra);setPage(1);};
  const enterToSearch=(ev:KeyboardEvent)=>{if(ev.key==='Enter'){ev.preventDefault();runSearch();}};
  const [from,setFrom]=useState(todayISO());const [to,setTo]=useState(todayISO());
+ const [periodOpen,setPeriodOpen]=useState(false);
+ const [periodDraft,setPeriodDraft]=useState<DateRange>(()=>{const today=dateFromISO(todayISO());return{from:today,to:today};});
  const [page,setPage]=useState(1);
  const [pageSize,setPageSize]=useState(25);
  const [editor,setEditor]=useState(false);const [editing,setEditing]=useState<Payment|null>(null);
@@ -73,6 +81,7 @@ function Payments(){
  const exportPdf=()=>openPaymentsPrint(filtered,'Плащания');
  const exportPrint=exportPdf;
  const clear=()=>{setQ('');setMethod('');setSource('');setStatus('');setAgent('');setExtra(emptyExtra);setApplied(emptyExtra);setFrom(todayISO());setTo(todayISO());setPage(1);};
+ const pickPeriod=(range:DateRange|undefined)=>{setPeriodDraft(range??{from:undefined,to:undefined});if(!range?.from)return;setFrom(dateToISO(range.from));setTo(dateToISO(range.to??range.from));setPage(1);};
  const open=(x:Payment|null)=>{setSelected(null);setEditing(x);setErrors({});setForm(x?{...x}:{...blank});setEditor(true);};
  const set=(k:keyof Form,v:string)=>{setForm(f=>({...f,[k]:v}));setErrors(e=>{const n={...e};delete n[k];return n;});};
  const pickOrder=(id:string)=>{const o=orders.find(x=>x.id===id);const own=o?.influencer&&SELLERS.some(x=>x.id===o.influencer)?o.influencer:'';setForm(f=>({...f,orderId:id,saleId:id?id.replace('ORD','SAL'):'',client:o?.customer??f.client,agent:own||f.agent,amount:o?total(o).toFixed(2):f.amount,method:o?.payment==='Банков път'?'Банков път':o?'Наложен платеж':f.method,source:o?(o.courier==='Еконт'?'Еконт':'Pigeon'):f.source}));setErrors({});};
@@ -101,8 +110,13 @@ function Payments(){
   <div className="delivery-overview" aria-label="Броячи по статус">{tiles.map(t=><Button key={t.label} variant="ghost" className={`delivery-metric payments-metric tone-${t.tone} ${status===t.status?'is-selected':''}`} aria-pressed={status===t.status} onClick={()=>{setStatus(t.status);setPage(1);}}><span className="metric-icon"><t.Icon size={14}/></span><span className="metric-copy"><span>{t.label}</span><strong>{t.value}</strong></span></Button>)}</div>
   <div className="flex gap-2 flex-wrap"><Button variant="outline" size="icon" aria-label="Печат" title="Печат" onClick={exportPrint}><Printer/></Button><Button variant="outline" size="icon" aria-label="Експорт в PDF" title="Експорт в PDF" onClick={exportPdf}><FileText className="text-destructive"/></Button><Button variant="outline" size="icon" aria-label="Експорт в XLS" title="Експорт в XLS" onClick={exportXls}><FileSpreadsheet className="text-primary"/></Button><Button className="delivery-add" onClick={()=>open(null)}><Plus/>Ново плащане</Button></div></div>
   <div className="suppliers-filters transfers-filters"><div className="search-box"><Search/><input className="search-input" aria-label="Търсене" placeholder="Плащане, поръчка, клиент…" value={q} onChange={ev=>{setQ(ev.target.value);setPage(1);}}/></div>
-   <div className="field"><input id="pay-from" type="date" aria-label="От дата" value={from} onChange={ev=>{setFrom(ev.target.value);setPage(1);}}/></div>
-   <div className="field"><input id="pay-to" type="date" aria-label="До дата" value={to} onChange={ev=>{setTo(ev.target.value);setPage(1);}}/></div>
+   <Popover open={periodOpen} onOpenChange={open=>{setPeriodOpen(open);if(open)setPeriodDraft({from:undefined,to:undefined});}}>
+    <PopoverTrigger asChild><Button type="button" variant="outline" className="period-trigger payments-period-trigger" aria-label="Период"><CalendarDays/><span className="tabular-nums">{shortDate(from)} – {shortDate(to)}</span><ChevronDown/></Button></PopoverTrigger>
+    <PopoverContent align="start" className="w-auto p-0">
+     <Calendar mode="range" numberOfMonths={2} defaultMonth={dateFromISO(from)} selected={periodDraft} onSelect={pickPeriod} showOutsideDays={false} initialFocus className="p-3 pointer-events-auto"/>
+     <div className="period-footer"><span className="tabular-nums">{shortDate(from)} – {shortDate(to)}</span><Button type="button" size="sm" onClick={()=>setPeriodOpen(false)}>Готово</Button></div>
+    </PopoverContent>
+   </Popover>
    <div className="field"><select aria-label="Статус" value={status} onChange={ev=>{setStatus(ev.target.value);setPage(1);}}><option value="">Всички статуси</option>{STATUSES.map(x=><option key={x}>{x}</option>)}</select></div>
    <div className="field"><select aria-label="Инфлуенсър / Търговец" value={agent} onChange={ev=>{setAgent(ev.target.value);setPage(1);}}><option value="">Всички инфлуенсъри и търговци</option>{SELLERS.map(s=><option key={s.id} value={s.id}>{s.id} · {s.type} · {money(share[s.id]!.amount)} · {share[s.id]!.pct}%</option>)}</select></div>
    <div className="field"><select aria-label="Вид плащане" value={method} onChange={ev=>{setMethod(ev.target.value);setPage(1);}}><option value="">Всички видове</option>{METHODS.map(x=><option key={x}>{x}</option>)}</select></div>
