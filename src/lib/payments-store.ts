@@ -18,7 +18,7 @@ const day=(back:number)=>{const d=new Date();d.setDate(d.getDate()-back);return 
 const ADMIN='Венелин Тодоров';
 export type Form={orderId:string;saleId:string;client:string;agent:string;amount:string;method:string;source:string;status:string;date:string;reference:string;note:string};
 export type Payment=Form&{id:string;phone:string;settlement:string;warehouse:string;paid:string;edited?:string;editedBy?:string;createdBy?:string};
-const p=(n:number,o:string,c:string,a:number,m:string,s:string,st:string,d:string,r:string,agent:string,edited?:string,editedBy?:string):Payment=>({id:`PAY-${String(n).padStart(5,'0')}`,orderId:o,saleId:o.replace('ORD','SAL'),client:c,agent,amount:a.toFixed(2),method:m,source:s,status:st,date:d,reference:r,note:'',...meta(c),paid:(st==='Получено'||st==='Частично')?d:'',edited:edited??'',editedBy:editedBy??'',...(m==='Наложен платеж'?{createdBy:'Миряна Тенева'}:{})});
+const p=(n:number,o:string,c:string,a:number,m:string,s:string,st:string,d:string,r:string,agent:string,edited?:string,editedBy?:string):Payment=>({id:`PAY-${String(n).padStart(5,'0')}`,orderId:o,saleId:o.replace('ORD','SAL'),client:c,agent,amount:a.toFixed(2),method:m,source:s,status:st,date:d,reference:r,note:'',...meta(c),paid:(st==='Получено'||st==='Частично')?d:'',edited:edited??'',editedBy:editedBy??'',...(m==='Наложен платеж'?{createdBy:'Миряна Тенева'}:m==='Банков път'?{createdBy:'Денис Алексиев'}:{})});
 export const initial:Payment[]=[
  p(23,'ORD-0024','Мария Иванова',73.9,'Банков път','Pigeon','Получено',todayISO(),'PG-77166','Виктория Григорова',`${todayISO()}T11:20`,ADMIN),
  p(22,'ORD-0022','Иван Георгиев',88.9,'Наложен платеж','Еконт','Получено',todayISO(),'EC-1048941','Елена Петрова'),
